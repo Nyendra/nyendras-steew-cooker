@@ -31,6 +31,7 @@
     "scripts/chat-combat-color-fix.js",
     "scripts/combat-end-message.js",
     "scripts/crit-damage-choice.js",
+    "scripts/status-reminders.js",
     "scripts/main.js"
   ],
   "styles": [

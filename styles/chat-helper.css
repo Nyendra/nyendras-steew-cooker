@@ -81,3 +81,50 @@
   font-size: var(--font-size-12, 12px);
   opacity: 0.8;
 }
+
+/* Status reminders on attack */
+.nsc-status-reminder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nsc-sr-title {
+  font-weight: bold;
+}
+
+.nsc-sr-title i {
+  color: var(--dnd5e-color-crimson, #9d2b2b);
+  margin-right: 4px;
+}
+
+.nsc-sr-heading {
+  font-weight: bold;
+  text-transform: uppercase;
+  font-size: var(--font-size-12, 12px);
+  border-bottom: 1px solid var(--color-border-light-2, #999);
+}
+
+.nsc-sr-name {
+  font-weight: normal;
+  text-transform: none;
+  opacity: 0.75;
+}
+
+.nsc-sr-list {
+  margin: 2px 0 0;
+  padding-left: 16px;
+}
+
+.nsc-sr-list li {
+  margin: 1px 0;
+}
+
+/* Settings: Attacker/Defender sub-options */
+.nsc-sub-setting {
+  margin-left: 24px;
+}
+
+.nsc-sub-setting-disabled {
+  opacity: 0.45;
+}

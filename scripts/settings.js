@@ -82,4 +82,32 @@ Hooks.once("init", () => {
 		type: Boolean,
 		default: true
 	});
+
+	// Status reminders on attack
+	game.settings.register("nyendras-steew-cooker", "statusReminders", {
+		name: "Status Reminders on Attack",
+		hint: "When an attack is rolled with a target selected, whisper the GM a short reminder of statuses that affect attacking or defending (5e 2014 rules).",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: true
+	});
+
+	game.settings.register("nyendras-steew-cooker", "statusRemindersAttacker", {
+		name: "Status Reminders: Attacker",
+		hint: "Include statuses on the attacker.",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: true
+	});
+
+	game.settings.register("nyendras-steew-cooker", "statusRemindersDefender", {
+		name: "Status Reminders: Defender",
+		hint: "Include statuses on the targeted defender(s).",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: true
+	});
 });
