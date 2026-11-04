@@ -51,3 +51,33 @@
   display: inline-flex;
   align-items: center;
 }
+
+/* Crit damage choice (Ready Set Roll integration) */
+.nsc-crit-choice-label {
+  margin: 2px 0 4px;
+  font-size: var(--font-size-12, 12px);
+  font-weight: bold;
+  color: var(--dnd5e-color-crimson, #9d2b2b);
+}
+
+.nsc-crit-effect {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nsc-crit-effect-title {
+  margin: 0;
+  font-size: var(--font-size-14, 14px);
+}
+
+.nsc-crit-effect-title i {
+  color: var(--dnd5e-color-crimson, #9d2b2b);
+  margin-right: 4px;
+}
+
+.nsc-crit-effect-details {
+  margin: 0;
+  font-size: var(--font-size-12, 12px);
+  opacity: 0.8;
+}

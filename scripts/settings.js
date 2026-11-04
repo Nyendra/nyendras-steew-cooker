@@ -72,4 +72,14 @@ Hooks.once("init", () => {
 		type: Boolean,
 		default: true
 	});
+
+	// Crit damage choice (Ready Set Roll integration)
+	game.settings.register("nyendras-steew-cooker", "critDamageChoice", {
+		name: "Choice option on crit roll",
+		hint: "Requires Ready Set Roll for D&D5e with 'Roll Damage Manually' enabled. When damage is rolled for a critical hit, ask whether to use Double Dice, Double Damage or an Effect.",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: true
+	});
 });

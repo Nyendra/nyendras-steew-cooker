@@ -30,6 +30,7 @@
     "scripts/chat-trash-icon.js",
     "scripts/chat-combat-color-fix.js",
     "scripts/combat-end-message.js",
+    "scripts/crit-damage-choice.js",
     "scripts/main.js"
   ],
   "styles": [
