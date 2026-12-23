@@ -16,12 +16,6 @@ export class DurabilityNamingConfig extends foundry.applications.api.HandlebarsA
 			width: 600,
 			height: 500
 		},
-		actions: {
-			save: this._onSave,
-			reset: this._onReset,
-			addTier: this._onAddTier,
-			removeTier: this._onRemoveTier
-		},
 		form: {
 			handler: undefined,
 			closeOnSubmit: false
@@ -51,7 +45,7 @@ export class DurabilityNamingConfig extends foundry.applications.api.HandlebarsA
 		const tiers = game.settings.get("nyendras-steew-cooker", "durabilityTiers") || DurabilityNamingConfig.getDefaultTiers();
 		const showNames = game.settings.get("nyendras-steew-cooker", "showDurabilityNames") || false;
 
-		context.tiers = tiers.sort((a, b) => b.threshold - a.threshold); // Sort descending
+		context.tiers = tiers.toSorted((a, b) => b.threshold - a.threshold); // Sort descending
 		context.showNames = showNames;
 
 		return context;
@@ -112,19 +106,24 @@ export class DurabilityNamingConfig extends foundry.applications.api.HandlebarsA
 		ui.notifications.info("Durability naming configuration saved.");
 
 		// Re-render all open character sheets to show updated durability
-		Object.values(ui.windows).forEach(app => {
-			if (app.constructor.name === "ActorSheetV2" && app.actor?.type === "character") {
-				app.render();
-			}
-		});
+		this._renderCharacterSheets();
 
 		this.render();
 	}
 
+	_renderCharacterSheets() {
+		for (const app of foundry.applications.instances.values()) {
+			if (app instanceof foundry.applications.sheets.ActorSheetV2 && app.actor?.type === "character") {
+				app.render();
+			}
+		}
+	}
+
 	async _onReset() {
-		const confirmed = await Dialog.confirm({
-			title: "Reset to Defaults",
+		const confirmed = await foundry.applications.api.DialogV2.confirm({
+			window: { title: "Reset to Defaults" },
 			content: "<p>Are you sure you want to reset durability naming to default values?</p>",
+			rejectClose: false
 		});
 
 		if (confirmed) {
@@ -133,30 +132,26 @@ export class DurabilityNamingConfig extends foundry.applications.api.HandlebarsA
 			ui.notifications.info("Durability naming reset to defaults.");
 
 			// Re-render all open character sheets
-			Object.values(ui.windows).forEach(app => {
-				if (app.constructor.name === "ActorSheetV2" && app.actor?.type === "character") {
-					app.render();
-				}
-			});
+			this._renderCharacterSheets();
 
 			this.render();
 		}
 	}
 
-	_onAddTier() {
+	async _onAddTier() {
 		// Get current tiers
-		const currentTiers = game.settings.get("nyendras-steew-cooker", "durabilityTiers") || DurabilityNamingConfig.getDefaultTiers();
+		const currentTiers = foundry.utils.deepClone(game.settings.get("nyendras-steew-cooker", "durabilityTiers")) || DurabilityNamingConfig.getDefaultTiers();
 
 		// Add a new tier with default values
 		currentTiers.push({ threshold: 50, name: "New Tier", color: "#808080" });
 
 		// Save and re-render
-		game.settings.set("nyendras-steew-cooker", "durabilityTiers", currentTiers);
+		await game.settings.set("nyendras-steew-cooker", "durabilityTiers", currentTiers);
 		this.render();
 	}
 
-	_onRemoveTier(index) {
-		const currentTiers = game.settings.get("nyendras-steew-cooker", "durabilityTiers") || DurabilityNamingConfig.getDefaultTiers();
+	async _onRemoveTier(index) {
+		const currentTiers = foundry.utils.deepClone(game.settings.get("nyendras-steew-cooker", "durabilityTiers")) || DurabilityNamingConfig.getDefaultTiers();
 
 		if (currentTiers.length <= 1) {
 			ui.notifications.warn("You must have at least one durability tier.");
@@ -164,7 +159,7 @@ export class DurabilityNamingConfig extends foundry.applications.api.HandlebarsA
 		}
 
 		currentTiers.splice(index, 1);
-		game.settings.set("nyendras-steew-cooker", "durabilityTiers", currentTiers);
+		await game.settings.set("nyendras-steew-cooker", "durabilityTiers", currentTiers);
 		this.render();
 	}
 }

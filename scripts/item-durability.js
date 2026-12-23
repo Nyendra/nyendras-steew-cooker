@@ -116,7 +116,7 @@ export class ItemDurability {
 		const tiers = game.settings.get("nyendras-steew-cooker", "durabilityTiers") || [];
 
 		// Sort tiers ascending by threshold
-		const sortedTiers = tiers.sort((a, b) => a.threshold - b.threshold);
+		const sortedTiers = tiers.toSorted((a, b) => a.threshold - b.threshold);
 
 		// Find the first tier where threshold >= durability
 		// This means the tier represents the upper bound of the range
@@ -177,14 +177,14 @@ Hooks.on("dnd5e.getItemContextOptions", (item, menuItems) => {
 
 	// Add the repair option
 	menuItems.push({
-		name: "Repair",
-		icon: '<i class="fas fa-wrench"></i>',
-		condition: () => {
+		label: "Repair",
+		icon: "fa-solid fa-wrench",
+		visible: () => {
 			// Only show if durability is less than 100%
 			const durability = ItemDurability.getDurability(item);
 			return durability < 100;
 		},
-		callback: async () => {
+		onClick: async () => {
 			await ItemDurability.setDurability(item, 100);
 			ui.notifications.info(`${item.name} repaired to 100% durability.`);
 
@@ -268,11 +268,11 @@ function addDurabilityToSheet(sheet, html) {
 
 		if (quantityElement.length) {
 			const durabilityHtml = `
-				<div class="item-detail item-durability ${colorClass}"
+				<div class="item-detail item-durability nsc-durability-color ${colorClass}"
 					 data-column-id="durability"
 					 data-item-id="${itemId}"
 					 data-durability="${durability}"
-					 style="flex: 0 0 60px; min-width: 60px; max-width: 60px; color: ${color};">
+					 style="flex: 0 0 60px; min-width: 60px; max-width: 60px; --nsc-durability-color: ${color};">
 					<span class="durability-value">${displayText}</span>
 				</div>
 			`;
@@ -282,60 +282,26 @@ function addDurabilityToSheet(sheet, html) {
 }
 
 /**
- * Track which messages we've already processed to avoid double-counting
- * Format: "messageId:attack" or "messageId:damage"
- */
-const processedRolls = new Set();
-
-/**
  * Track attack and damage rolls for weapons
- * Compatible with standard dnd5e and Ready Set Roll
- *
- * Using renderChatMessage instead of createChatMessage because Ready Set Roll
- * injects content and sets flags AFTER the message is created
+ * dnd5e creates a separate message for every attack and damage roll, also when RSReforged shows them combined
+ * on one card. Only the user who made the roll counts it.
  */
-Hooks.on("renderChatMessage", async (message, html, data) => {
-	// Check if this is a roll message
-	if (!message.rolls || message.rolls.length === 0) return;
+Hooks.on("createChatMessage", async (message, options, userId) => {
+	if (userId !== game.user.id) return;
+	if (message.type !== "attack" && message.type !== "damage") return;
 
 	// Get the actor from the message
 	const actor = message.speaker?.actor ? game.actors.get(message.speaker.actor) : null;
-	if (!actor) return;
+	if (!actor?.isOwner) return;
 
-	// Only update if current user has permission (is GM or owns the actor)
-	if (!game.user.isGM && !actor.isOwner) return;
-
-	// Get the item ID from the message flags (dnd5e v3+ structure)
-	const itemId = message.flags?.dnd5e?.item?.id;
-	if (!itemId) return;
-
-	const item = actor.items.get(itemId);
+	const item = actor.items.get(message.getAssociatedItem()?.id);
 	if (!item || item.type !== "weapon") return;
 
 	// Check if item is equipped
 	if (!item.system.equipped) return;
 
-	// Determine if this has an attack roll
-	const hasAttack = message.flags?.rsr5e?.renderAttack === true ||
-	                  message.flags?.dnd5e?.roll?.type === "attack";
-
-	// Determine if this has a damage roll
-	const hasDamage = message.flags?.rsr5e?.renderDamage === true ||
-	                  message.flags?.dnd5e?.roll?.type === "damage";
-
-	// Track attack rolls (only if we haven't already processed this message's attack)
-	const attackKey = `${message.id}:attack`;
-	if (hasAttack && !processedRolls.has(attackKey)) {
-		await ItemDurability.incrementAttackRolls(item);
-		processedRolls.add(attackKey);
-	}
-
-	// Track damage rolls (only if we haven't already processed this message's damage)
-	const damageKey = `${message.id}:damage`;
-	if (hasDamage && !processedRolls.has(damageKey)) {
-		await ItemDurability.incrementDamageRolls(item);
-		processedRolls.add(damageKey);
-	}
+	if (message.type === "attack") await ItemDurability.incrementAttackRolls(item);
+	else await ItemDurability.incrementDamageRolls(item);
 });
 
 /**
@@ -365,8 +331,8 @@ Hooks.on("updateActor", async (actor, changes, options, userId) => {
 	// Check if we stored damage to track
 	if (!options.durabilityDamageTaken) return;
 
-	// Only update if current user has permission (is GM or owns the actor)
-	if (!game.user.isGM && !actor.isOwner) return;
+	// Options are sent to every client, only the user who made the change should count it
+	if (userId !== game.user.id) return;
 
 	// Get the damage and immediately delete it from options to prevent re-entry
 	const damageTaken = options.durabilityDamageTaken;

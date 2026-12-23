@@ -42,11 +42,11 @@ Hooks.on("deleteCombat", async (combat, options, userId) => {
 /**
  * Wire up the button on render
  */
-Hooks.on("renderChatMessage", (message, html) => {
+Hooks.on("renderChatMessageHTML", (message, html) => {
 	if (!message.getFlag("nyendras-steew-cooker", FLAG_KEY)) return;
 	if (!game.user.isGM) return;
 
-	html.find(".nsc-open-equipment-viewer").on("click", (event) => {
+	html.querySelector(".nsc-open-equipment-viewer")?.addEventListener("click", (event) => {
 		event.preventDefault();
 		new PlayerEquipmentViewer().render(true);
 	});

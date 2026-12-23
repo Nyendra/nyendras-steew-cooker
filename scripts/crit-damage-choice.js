@@ -1,15 +1,15 @@
 /**
  * Crit Damage Choice
- * Integration with Ready Set Roll for D&D5e (RSR). When RSR's "Roll Damage Manually" option is enabled and
+ * Integration with RSReforged (RSR). When RSR's "Roll Damage Manually" option is enabled and
  * an attack is a critical hit, clicking the card's "Damage" button asks the user how to resolve the crit:
  *  - Double Dice:   the default crit behaviour (1d4+2 becomes 2d4+2)
  *  - Double Damage: a normal roll whose result is doubled ((1d4+2) x 2)
  *  - Effect:        a normal roll, plus a chat card announcing the user wants to use an effect
  */
 
+import { RSR_ID, isQuickRollCard, keepChatPinned, onRollSection } from "./rsreforged.js";
+
 const MODULE_ID = "nyendras-steew-cooker";
-const RSR_ID = "ready-set-roll-5e";
-const RSR_SHORT = "rsr5e";
 const FLAG_CHOICE = "critChoice";
 const FLAG_EFFECT_CARD = "critEffectCard";
 
@@ -119,87 +119,99 @@ async function postEffectCard(message) {
 	});
 }
 
+/** Cards that are currently asking the user for a choice. */
+const prompting = new Set();
+
+/** Was the last attack made from this card a critical hit? */
+function isCriticalCard(message) {
+	return message.getAssociatedRolls("attack").at(-1)?.rolls[0]?.isCritical === true;
+}
+
 /**
- * Intercept clicks on RSR's manual Damage button. Registered in the capture phase on the message root
- * so it runs before RSR's own (bubbling) jQuery handler on the button.
+ * Intercept clicks on the card's manual Damage button. RSR's wide button forwards its clicks to dnd5e's own
+ * (hidden) button, so that is the one to watch. Registered in the capture phase on the message root so it runs
+ * before dnd5e's handler.
  */
 async function onDamageButtonClick(message, event) {
-	const button = event.target.closest(`[data-action='rsr-damage']`);
+	const button = event.target.closest(`button[data-action="rollDamage"]`);
 	if (!button) return;
 
-	// Re-dispatched click after the user chose: let RSR handle it
+	// Re-dispatched click after the user chose: let dnd5e handle it
 	if (button.dataset.nscBypass) {
 		delete button.dataset.nscBypass;
 		return;
 	}
 
-	if (!isFeatureActive()) return;
-	if (!message.flags?.[RSR_SHORT]?.isCritical) return;
+	if (!isFeatureActive() || !isCriticalCard(message)) return;
 
-	const activity = message.getAssociatedActivity?.();
-	if (!activity) return;
+	const activity = message.getAssociatedActivity();
+	if (activity?.type !== "attack") return;
 
 	event.preventDefault();
 	event.stopPropagation();
 	event.stopImmediatePropagation();
 
-	const choice = await promptCritChoice(message);
-	if (!choice) return;
+	if (prompting.has(message.id)) return;
+	prompting.add(message.id);
+	try {
+		const choice = await promptCritChoice(message);
+		if (!choice) return;
 
-	setPending(activity.uuid, choice);
+		if (choice === CHOICES.EFFECT) await postEffectCard(message);
 
-	// Stored on the message so the damage section can show which option was picked.
-	// RSR persists message.flags when it updates the message with the damage roll.
-	message.flags[MODULE_ID] ??= {};
-	message.flags[MODULE_ID][FLAG_CHOICE] = choice;
+		// The card may have been rendered again while the dialog was open
+		const target = button.isConnected ? button : document.querySelector(
+			`[data-message-id="${message.id}"] button[data-action="rollDamage"][data-index="${button.dataset.index}"]`
+		);
+		if (!target) return;
 
-	if (choice === CHOICES.EFFECT) await postEffectCard(message);
-
-	button.dataset.nscBypass = "true";
-	button.click();
+		setPending(activity.uuid, choice);
+		target.dataset.nscBypass = "true";
+		target.click();
+	} finally {
+		prompting.delete(message.id);
+	}
 }
 
 /**
- * Double an evaluated roll's total without rolling extra dice: every additive chunk of the formula gets a
- * "* 2" appended, e.g. "1d4 + 2" becomes "1d4 * 2 + 2 * 2". Keeping the chunks separate preserves dnd5e's
- * per-damage-type aggregation in the tooltip.
+ * Double a roll's result without rolling extra dice: every additive chunk of the formula gets a "* 2"
+ * appended, e.g. "1d4 + 2" becomes "1d4 * 2 + 2 * 2". Keeping the chunks separate preserves dnd5e's
+ * per-damage-type aggregation in the tooltip. The roll must not have been evaluated yet.
  */
-function doubleEvaluatedRoll(roll) {
+function doubleRoll(roll) {
 	const { OperatorTerm, NumericTerm } = foundry.dice.terms;
-	const makeTimesTwo = () => {
-		const op = new OperatorTerm({ operator: "*" });
-		const num = new NumericTerm({ number: 2 });
-		op._evaluated = true;
-		num._evaluated = true;
-		return [op, num];
-	};
+	const timesTwo = () => [new OperatorTerm({ operator: "*" }), new NumericTerm({ number: 2 })];
 
 	const terms = [];
 	let chunkOpen = false;
 	for (const term of roll.terms) {
 		const isAdditive = term instanceof OperatorTerm && ["+", "-"].includes(term.operator);
 		if (isAdditive) {
-			if (chunkOpen) terms.push(...makeTimesTwo());
+			if (chunkOpen) terms.push(...timesTwo());
 			chunkOpen = false;
 		} else if (!(term instanceof OperatorTerm)) {
 			chunkOpen = true;
 		}
 		terms.push(term);
 	}
-	if (chunkOpen) terms.push(...makeTimesTwo());
+	if (chunkOpen) terms.push(...timesTwo());
 
 	roll.terms = terms;
 	roll.resetFormula();
-	roll._total = roll._evaluateTotal();
-	roll.options[MODULE_ID] = { doubled: true };
 }
 
 /**
- * Before the damage is rolled: Double Damage and Effect use a regular (non-crit) roll.
+ * Before the damage is configured: Double Damage and Effect use a regular (non-crit) roll. The choice is
+ * stored on the damage message so its section can show which option was picked.
  */
-Hooks.on("dnd5e.preRollDamageV2", (config) => {
+Hooks.on("dnd5e.preRollDamage", (config, dialog, message) => {
 	const choice = getPendingFor(config.subject);
-	if (!choice || choice === CHOICES.DOUBLE_DICE) return;
+	if (!choice) return;
+	clearPending();
+
+	config.nscCritChoice = choice;
+	foundry.utils.setProperty(message, `data.flags.${MODULE_ID}.${FLAG_CHOICE}`, choice);
+	if (choice === CHOICES.DOUBLE_DICE) return;
 
 	config.isCritical = false;
 	for (const roll of config.rolls ?? []) {
@@ -209,43 +221,27 @@ Hooks.on("dnd5e.preRollDamageV2", (config) => {
 });
 
 /**
- * After the damage is rolled: Double Damage multiplies the result by 2.
+ * Once configured, but before the dice are rolled and the message is created: Double Damage multiplies the
+ * result by 2.
  */
-Hooks.on("dnd5e.rollDamageV2", (rolls, data) => {
-	const choice = getPendingFor(data?.subject);
-	if (!choice) return;
-	clearPending();
-
-	if (choice !== CHOICES.DOUBLE_DAMAGE) return;
-	for (const roll of rolls ?? []) doubleEvaluatedRoll(roll);
+Hooks.on("dnd5e.postDamageRollConfiguration", (rolls, config) => {
+	if (config.nscCritChoice !== CHOICES.DOUBLE_DAMAGE) return;
+	for (const roll of rolls ?? []) doubleRoll(roll);
 });
 
 /**
  * Wire up the interception and label the damage section with the chosen option.
  */
-Hooks.on("renderChatMessageHTML", (message, html) => {
-	if (message.flags?.[RSR_SHORT]) {
-		html.addEventListener("click", (event) => onDamageButtonClick(message, event), { capture: true });
-	}
+Hooks.on("dnd5e.renderChatMessage", (message, html) => {
+	if (!isQuickRollCard(message)) return;
+	html.addEventListener("click", (event) => onDamageButtonClick(message, event), { capture: true });
 
-	const choice = message.getFlag(MODULE_ID, FLAG_CHOICE);
-	if (!choice || !CHOICE_LABELS[choice]) return;
-
-	// RSR injects its sections asynchronously after render, so wait for the damage section to appear
-	const addLabel = () => {
-		const section = html.querySelector(".rsr-section-damage");
-		if (!section) return false;
-		if (section.querySelector(".nsc-crit-choice-label")) return true;
-		const label = document.createElement("div");
-		label.className = "nsc-crit-choice-label";
-		label.innerHTML = `<i class="fas fa-burst"></i> Crit: ${CHOICE_LABELS[choice]}`;
-		section.prepend(label);
-		return true;
-	};
-	if (addLabel()) return;
-	const observer = new MutationObserver(() => {
-		if (addLabel()) observer.disconnect();
+	onRollSection(html, "damage", (section, damageMessage) => {
+		const label = CHOICE_LABELS[damageMessage.getFlag(MODULE_ID, FLAG_CHOICE)];
+		if (!label) return;
+		const element = document.createElement("div");
+		element.className = "nsc-crit-choice-label";
+		element.innerHTML = `<i class="fas fa-burst"></i> Crit: ${label}`;
+		keepChatPinned(section, () => section.prepend(element));
 	});
-	observer.observe(html, { childList: true, subtree: true });
-	setTimeout(() => observer.disconnect(), 5000);
 });

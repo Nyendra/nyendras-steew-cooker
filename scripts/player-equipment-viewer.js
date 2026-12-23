@@ -259,9 +259,8 @@ export class PlayerEquipmentViewer extends foundry.applications.api.HandlebarsAp
 					const newClass = ItemDurability.getDurabilityColorClass(newDurability);
 
 					statusElement.textContent = newLabel;
-					statusElement.className = `item-status ${newClass}`;
-					statusElement.style.color = newColor;
-					statusElement.style.backgroundColor = `${newColor}20`;
+					statusElement.className = `item-status nsc-durability-color ${newClass}`;
+					statusElement.style.setProperty("--nsc-durability-color", newColor);
 				}
 
 				// Update stat displays if stats were reset

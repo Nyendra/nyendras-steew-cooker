@@ -3,7 +3,7 @@
  * Adds a quick delete button to chat messages for GMs
  */
 
-Hooks.on("renderChatMessage", (message, html) => {
+Hooks.on("renderChatMessageHTML", (message, html) => {
   // Wait for settings to be registered
   if (!game.settings.settings.has("nyendras-steew-cooker.enableChatTrashIcon")) return;
 
@@ -12,18 +12,17 @@ Hooks.on("renderChatMessage", (message, html) => {
   if (!game.user.isGM) return;
 
   // Find the message header controls
-  const messageHeader = html.find(".message-header");
-  if (!messageHeader.length) return;
+  const messageHeader = html.querySelector(".message-header");
+  if (!messageHeader) return;
 
   // Create the delete button
-  const deleteButton = $(`
-    <a class="chat-delete-button" title="Delete Message">
-      <i class="fas fa-trash"></i>
-    </a>
-  `);
+  const deleteButton = document.createElement("a");
+  deleteButton.className = "chat-delete-button";
+  deleteButton.title = "Delete Message";
+  deleteButton.innerHTML = '<i class="fas fa-trash"></i>';
 
   // Add click handler to delete without confirmation
-  deleteButton.on("click", async (event) => {
+  deleteButton.addEventListener("click", async (event) => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -37,11 +36,7 @@ Hooks.on("renderChatMessage", (message, html) => {
 
   // Insert the delete button inside the message metadata span
   // This places it next to the context menu icon with proper padding
-  const messageMetadata = messageHeader.find(".message-metadata");
-  if (messageMetadata.length) {
-    messageMetadata.append(deleteButton);
-  } else {
-    // Fallback: append to message header if metadata not found
-    messageHeader.append(deleteButton);
-  }
+  // Fallback: append to message header if metadata not found
+  const messageMetadata = messageHeader.querySelector(".message-metadata");
+  (messageMetadata ?? messageHeader).append(deleteButton);
 });

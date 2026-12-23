@@ -176,7 +176,7 @@ function renderSection(heading, name, lines) {
 	`;
 }
 
-Hooks.on("dnd5e.rollAttackV2", async (rolls, data) => {
+Hooks.on("dnd5e.rollAttack", async (rolls, data) => {
 	if (!getSetting("statusReminders")) return;
 	const showAttacker = getSetting("statusRemindersAttacker");
 	const showDefender = getSetting("statusRemindersDefender");

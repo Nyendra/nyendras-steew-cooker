@@ -52,12 +52,17 @@
   align-items: center;
 }
 
-/* Crit damage choice (Ready Set Roll integration) */
+/* Target AC row on RSReforged cards */
+.nsc-targets {
+  margin-top: 6px;
+}
+
+/* Crit damage choice (RSReforged integration) */
 .nsc-crit-choice-label {
   margin: 2px 0 4px;
   font-size: var(--font-size-12, 12px);
   font-weight: bold;
-  color: var(--dnd5e-color-crimson, #9d2b2b);
+  color: #e0504a;
 }
 
 .nsc-crit-effect {
@@ -72,7 +77,7 @@
 }
 
 .nsc-crit-effect-title i {
-  color: var(--dnd5e-color-crimson, #9d2b2b);
+  color: #e0504a;
   margin-right: 4px;
 }
 
@@ -94,7 +99,7 @@
 }
 
 .nsc-sr-title i {
-  color: var(--dnd5e-color-crimson, #9d2b2b);
+  color: #e0504a;
   margin-right: 4px;
 }
 

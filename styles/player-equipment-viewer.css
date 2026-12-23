@@ -289,32 +289,8 @@
 	border-radius: 3px;
 }
 
-/* Durability Status Colors */
-.player-equipment-viewer .item-status.durability-good {
-	background: rgba(24, 82, 11, 0.15);
-	color: #18520b;
-}
-
-.player-equipment-viewer .item-status.durability-worn {
-	background: rgba(133, 100, 4, 0.15);
-	color: #856404;
-}
-
-.player-equipment-viewer .item-status.durability-slightly-damaged {
-	background: rgba(204, 102, 0, 0.15);
-	color: #cc6600;
-}
-
-.player-equipment-viewer .item-status.durability-heavily-damaged {
-	background: rgba(201, 42, 42, 0.15);
-	color: #c92a2a;
-	font-weight: bold;
-}
-
-.player-equipment-viewer .item-status.durability-broken {
-	background: rgba(201, 42, 42, 0.15);
-	color: #c92a2a;
-	font-weight: bold;
+.player-equipment-viewer .item-status.nsc-durability-color {
+	background-color: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .player-equipment-viewer .empty {
