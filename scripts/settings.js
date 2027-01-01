@@ -5,7 +5,7 @@
 
 import { PlayerEquipmentViewer } from "./player-equipment-viewer.js";
 import { DurabilityNamingConfig } from "./durability-naming-config.js";
-import { EquipmentSidebarTab } from "./equipment-sidebar-tab.js";
+import { SteewCookerTab } from "./sidebar-tab.js";
 
 Hooks.once("init", () => {
 	// Player Equipment Viewer menu button
@@ -34,7 +34,7 @@ Hooks.once("init", () => {
 		config: false,
 		type: Array,
 		default: DurabilityNamingConfig.getDefaultTiers(),
-		onChange: () => EquipmentSidebarTab.refresh()
+		onChange: () => SteewCookerTab.refreshEquipment()
 	});
 
 	// Show durability names instead of percentage
@@ -43,7 +43,7 @@ Hooks.once("init", () => {
 		config: false,
 		type: Boolean,
 		default: false,
-		onChange: () => EquipmentSidebarTab.refresh()
+		onChange: () => SteewCookerTab.refreshEquipment()
 	});
 
 	// Chat Trash Icon setting
@@ -54,6 +54,16 @@ Hooks.once("init", () => {
 		config: true,
 		type: Boolean,
 		default: true
+	});
+
+	// Map site the city map pins are synced from
+	game.settings.register("nyendras-steew-cooker", "mapSiteUrl", {
+		name: "Map Site Address",
+		hint: "Address of the D&D map site, to show the pins of its city maps on your scenes. Sync them on the Map Pins view of this module's sidebar tab.",
+		scope: "world",
+		config: true,
+		type: String,
+		default: ""
 	});
 
 	// Combat End Message setting

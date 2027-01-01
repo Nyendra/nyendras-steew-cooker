@@ -1,0 +1,38 @@
+<div class="nsc-sidebar-list nsc-view-pins">
+	{{#each cities}}
+		<details class="nsc-sidebar-group" {{#if collapseId}}data-collapse-id="{{collapseId}}"{{/if}} {{#if open}}open{{/if}}>
+			<summary>
+				<i class="fas fa-chevron-right" inert></i>
+				<span class="group-name">{{name}}</span>
+				{{#if @root.isGM}}
+					<button type="button" class="icon fa-solid fa-arrows-rotate" data-action="syncCity" data-city-id="{{id}}" data-tooltip-text="Sync this city map" aria-label="Sync this city map" {{#if @root.syncing}}disabled{{/if}}></button>
+				{{/if}}
+			</summary>
+
+			{{#if pins}}
+				<ul class="plain">
+					{{#each pins}}
+						<li>
+							<a class="nsc-map-pin" data-action="showPin" data-uuid="{{uuid}}">
+								<i class="pin-icon fa-solid fa-{{icon}}" style="background: {{color}}; color: {{iconColor}};" inert></i>
+								<span class="item-name">{{name}}</span>
+								{{#if hidden}}<i class="fa-solid fa-eye-slash" data-tooltip-text="Hidden from players"></i>{{/if}}
+							</a>
+						</li>
+					{{/each}}
+				</ul>
+			{{else}}
+				<p class="empty">No pins on this city map</p>
+			{{/if}}
+		</details>
+	{{else}}
+		<p class="empty">{{empty}}</p>
+	{{/each}}
+
+	{{#each problems}}
+		<div class="nsc-sidebar-problem">
+			<i class="fa-solid fa-triangle-exclamation" inert></i>
+			<span><strong>{{title}}</strong>: {{reason}}</span>
+		</div>
+	{{/each}}
+</div>

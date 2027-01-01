@@ -5,10 +5,14 @@
 
 import { PlayerEquipmentViewer } from "./player-equipment-viewer.js";
 import { DurabilityNamingConfig } from "./durability-naming-config.js";
-import { EquipmentSidebarTab } from "./equipment-sidebar-tab.js";
+import { SteewCookerTab } from "./sidebar-tab.js";
+import { registerMapPinNote } from "./map-pin-note.js";
+import { MapPins } from "./map-pins.js";
 
 Hooks.once("init", () => {
-  EquipmentSidebarTab.register();
+  SteewCookerTab.register();
+  registerMapPinNote();
+  MapPins.registerPing();
 });
 
 // Log module initialization

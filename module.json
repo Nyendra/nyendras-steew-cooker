@@ -49,6 +49,7 @@
   "styles": [
     "styles/chat-helper.css",
     "styles/player-equipment-viewer.css",
+    "styles/sidebar-tab.css",
     "styles/item-durability.css",
     "styles/durability-naming-config.css"
   ],

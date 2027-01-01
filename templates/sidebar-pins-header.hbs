@@ -1,0 +1,8 @@
+<header class="nsc-sidebar-header nsc-view-pins">
+	{{#if isGM}}
+		<button type="button" data-action="syncAll" {{#if syncing}}disabled{{/if}}>
+			<i class="fa-solid fa-arrows-rotate {{#if syncing}}fa-spin{{/if}}" inert></i> Sync all
+		</button>
+	{{/if}}
+	<input type="search" name="pinSearch" value="{{search}}" placeholder="Search pins" aria-label="Search pins" autocomplete="off" />
+</header>

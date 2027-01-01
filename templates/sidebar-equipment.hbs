@@ -1,9 +1,9 @@
-<div class="nsc-equipment-players">
+<div class="nsc-sidebar-list nsc-view-equipment">
 	{{#each players}}
-		<details class="nsc-equipment-player" data-user-id="{{id}}" {{#if open}}open{{/if}}>
+		<details class="nsc-sidebar-group" data-collapse-id="{{collapseId}}" {{#if open}}open{{/if}}>
 			<summary>
 				<i class="fas fa-chevron-right" inert></i>
-				<span class="player-name">{{name}}</span>
+				<span class="group-name">{{name}}</span>
 				<span class="character-name">{{characterName}}</span>
 			</summary>
 
