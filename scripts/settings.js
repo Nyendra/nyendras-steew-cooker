@@ -5,6 +5,7 @@
 
 import { PlayerEquipmentViewer } from "./player-equipment-viewer.js";
 import { DurabilityNamingConfig } from "./durability-naming-config.js";
+import { EquipmentSidebarTab } from "./equipment-sidebar-tab.js";
 
 Hooks.once("init", () => {
 	// Player Equipment Viewer menu button
@@ -32,7 +33,8 @@ Hooks.once("init", () => {
 		scope: "world",
 		config: false,
 		type: Array,
-		default: DurabilityNamingConfig.getDefaultTiers()
+		default: DurabilityNamingConfig.getDefaultTiers(),
+		onChange: () => EquipmentSidebarTab.refresh()
 	});
 
 	// Show durability names instead of percentage
@@ -40,7 +42,8 @@ Hooks.once("init", () => {
 		scope: "world",
 		config: false,
 		type: Boolean,
-		default: false
+		default: false,
+		onChange: () => EquipmentSidebarTab.refresh()
 	});
 
 	// Chat Trash Icon setting

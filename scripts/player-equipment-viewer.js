@@ -35,14 +35,16 @@ export class PlayerEquipmentViewer extends foundry.applications.api.HandlebarsAp
 		players: "player-0"
 	};
 
-	async _prepareContext(options) {
-		const context = await super._prepareContext(options);
-
+	/**
+	 * Get the equipped weapons and equipment of each player's character
+	 * @returns {Object[]} One entry per player with a character, also used by the sidebar tab
+	 */
+	static getPlayerEquipment() {
 		// Get all player-owned characters
 		const players = game.users.filter(u => !u.isGM);
-		context.players = [];
+		const result = [];
 
-		players.forEach((player, index) => {
+		players.forEach(player => {
 			const character = player.character;
 			if (!character) return;
 
@@ -81,9 +83,15 @@ export class PlayerEquipmentViewer extends foundry.applications.api.HandlebarsAp
 				}
 			});
 
-			context.players.push(playerData);
+			result.push(playerData);
 		});
 
+		return result;
+	}
+
+	async _prepareContext(options) {
+		const context = await super._prepareContext(options);
+		context.players = PlayerEquipmentViewer.getPlayerEquipment();
 		return context;
 	}
 

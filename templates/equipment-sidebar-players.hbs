@@ -1,0 +1,30 @@
+<div class="nsc-equipment-players">
+	{{#each players}}
+		<details class="nsc-equipment-player" data-user-id="{{id}}" {{#if open}}open{{/if}}>
+			<summary>
+				<i class="fas fa-chevron-right" inert></i>
+				<span class="player-name">{{name}}</span>
+				<span class="character-name">{{characterName}}</span>
+			</summary>
+
+			{{#each sections}}
+				<h4 class="divider">{{title}}</h4>
+				{{#if items}}
+					<ul class="plain">
+						{{#each items}}
+							<li>
+								<img src="{{img}}" alt="" loading="lazy" />
+								<span class="item-name">{{name}}</span>
+								<span class="item-durability nsc-durability-color {{durabilityClass}}" style="--nsc-durability-color: {{durabilityColor}};" data-tooltip-text="{{durabilityTooltip}}">{{durabilityText}}</span>
+							</li>
+						{{/each}}
+					</ul>
+				{{else}}
+					<p class="empty">{{empty}}</p>
+				{{/if}}
+			{{/each}}
+		</details>
+	{{else}}
+		<p class="empty">No player characters found.</p>
+	{{/each}}
+</div>

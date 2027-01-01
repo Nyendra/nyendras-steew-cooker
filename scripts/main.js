@@ -5,6 +5,11 @@
 
 import { PlayerEquipmentViewer } from "./player-equipment-viewer.js";
 import { DurabilityNamingConfig } from "./durability-naming-config.js";
+import { EquipmentSidebarTab } from "./equipment-sidebar-tab.js";
+
+Hooks.once("init", () => {
+  EquipmentSidebarTab.register();
+});
 
 // Log module initialization
 Hooks.once("ready", () => {
